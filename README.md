@@ -227,11 +227,11 @@ See the full [Security Guide](./docs/security.md).
 ```yaml
 services:
   app:
-    image: mohammedaljer/n8n-trace:v2.2.0 # x-release-please-version
+    image: mohammedaljer/n8n-trace:v2.2.1 # x-release-please-version
 ```
 
 > [!NOTE]
-> **Upgrading from v1.x?** The legacy separate backend and frontend images are deprecated. Use the single unified image `mohammedaljer/n8n-trace:v2.2.0`. See the [Deployment Guide](./docs/deployment.md). <!-- x-release-please-version -->
+> **Upgrading from v1.x?** The legacy separate backend and frontend images are deprecated. Use the single unified image `mohammedaljer/n8n-trace:v2.2.1`. See the [Deployment Guide](./docs/deployment.md). <!-- x-release-please-version -->
 
 > [!TIP]
 > Published images include OCI release metadata. See the [GitHub Releases](https://github.com/Mohammedaljer/n8nTrace/releases) for the full changelog and vulnerability identifiers included in each release.
