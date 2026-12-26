@@ -31,8 +31,8 @@ How n8n-trace is built, how requests flow, and how to configure proxy trust for 
 
 | Component | Technology | Image |
 |-----------|-----------|-------|
-| **Application** | Express.js 5 (API) + React 18 (SPA) | `gcr.io/distroless/nodejs22-debian12:nonroot` |
-| **Database** | PostgreSQL 17 | `postgres:17.2-alpine` |
+| **Application** | Express.js 5 (API) + React 18 (SPA) | `gcr.io/distroless/nodejs22-debian13:nonroot` |
+| **Database** | PostgreSQL 17.12 | Hardened `postgres:17.12-alpine3.25` build |
 
 n8n-trace runs as **two containers**: the application and PostgreSQL. The Express backend serves both the REST API and the React frontend as static files. No NGINX or separate proxy is needed.
 

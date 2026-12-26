@@ -27,7 +27,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22.22.2
+          node-version: 22.24.0
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -51,7 +51,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22.22.2
+          node-version: 22.24.0
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -120,7 +120,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22.22.2
+          node-version: 22.24.0
 
       - name: Check JSON keys and package versions
         run: node .github/scripts/check-json-integrity.mjs
@@ -144,8 +144,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Build local image
-        run: docker build --pull --no-cache --tag n8ntrace:ci .
+      - name: Build local images
+        run: |
+          docker build --pull --no-cache --tag n8ntrace:ci .
+          docker build --pull --no-cache --file Dockerfile.postgres --tag n8ntrace-postgres:ci .
 
       - name: Run development and production smoke tests
         shell: bash
@@ -153,7 +155,7 @@ jobs:
           set -euo pipefail
 
           IMAGE="n8ntrace:ci"
-          POSTGRES_IMAGE="postgres:17.2-alpine@sha256:7e5df973a74872482e320dcbdeb055e178d6f42de0558b083892c50cda833c96"
+          POSTGRES_IMAGE="n8ntrace-postgres:ci"
           RUN_SUFFIX="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
           NETWORK="n8ntrace-ci-${RUN_SUFFIX}"
           DB_CONTAINER="${NETWORK}-postgres"

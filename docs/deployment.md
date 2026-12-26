@@ -37,7 +37,7 @@ Deploy n8n-trace securely in production.
 ```
 
 - **Application**: Single container — Express.js serves the React SPA and REST API (Google Distroless image, Node.js 22).
-- **Database**: PostgreSQL 17.2 with auto-migrations on startup.
+- **Database**: PostgreSQL 17.12 with security-patched BusyBox and `gosu`, plus auto-migrations on startup.
 - **Ingestion**: n8n workflows write directly to PostgreSQL via the `trace_ingest` DB user. n8n-trace does not poll n8n.
 
 See [Architecture](./architecture.md) for the full request flow, trust model, and security layers.
@@ -54,10 +54,10 @@ nano .env  # Edit with your values
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-### Option 2: Pre-built Image
+### Option 2: Pre-built Application Image
 
 ```bash
-# Pull the pre-built image and start
+# Pull the application image and build the hardened local database image
 docker compose -f docker-compose.prod.yml up -d
 ```
 
@@ -123,7 +123,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 ## Portainer Deployment
 
-1. **Add Stack** → Upload `docker-compose.prod.yml`
+1. **Add Stack** → Deploy from the repository so `Dockerfile.postgres` is available to build the database image.
 2. **Environment Variables**:
 
 ```

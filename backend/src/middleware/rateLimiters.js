@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 function getStableIp(req) {
   let ip = req.ip || req.connection?.remoteAddress || 'unknown';

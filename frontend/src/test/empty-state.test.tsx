@@ -1,19 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { EmptyState } from "@/components/EmptyState";
 
 describe("EmptyState", () => {
   it("renders an internal action link and its supporting text", () => {
     const markup = renderToStaticMarkup(
-      <StaticRouter location="/">
+      <MemoryRouter initialEntries={["/"]}>
         <EmptyState
           title="No workflows"
           description="Import a workflow to get started."
           actionLabel="Open help"
           actionHref="/help"
         />
-      </StaticRouter>,
+      </MemoryRouter>,
     );
     const container = document.createElement("div");
     container.innerHTML = markup;
