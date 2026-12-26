@@ -1,0 +1,5 @@
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - "Dockerfile.postgres"
+    statement: PostgreSQL initializes mounted volumes as root, then drops privileges to the postgres user with gosu.

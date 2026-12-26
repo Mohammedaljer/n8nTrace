@@ -8,16 +8,20 @@ on:
       - "backend/**"
       - "frontend/**"
       - "Dockerfile"
+      - "Dockerfile.postgres"
       - "docker-compose*.yml"
       - ".github/workflows/trivy.yml"
+      - ".trivyignore.yaml"
   pull_request:
     branches: ["main"]
     paths:
       - "backend/**"
       - "frontend/**"
       - "Dockerfile"
+      - "Dockerfile.postgres"
       - "docker-compose*.yml"
       - ".github/workflows/trivy.yml"
+      - ".trivyignore.yaml"
   schedule:
     - cron: "30 6 * * 1"
 
@@ -34,10 +38,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Build unified image
-        run: docker build --pull --no-cache -t n8ntrace:test .
+      - name: Build unified and database images
+        run: |
+          docker build --pull --no-cache -t n8ntrace:test .
+          docker build --pull --no-cache --file Dockerfile.postgres -t n8ntrace-postgres:test .
 
-      - name: Report all high and critical image findings
+      - name: Report all application image findings
 
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -49,7 +55,7 @@ jobs:
           vuln-type: "os,library"
           scanners: "vuln,secret"
 
-      - name: Block fixable high and critical image findings
+      - name: Block fixable application image findings
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "image"
@@ -61,11 +67,34 @@ jobs:
           vuln-type: "os,library"
           scanners: "vuln,secret"
 
-      - name: Trivy config scan (Dockerfile / compose)
+      - name: Report all database image findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "image"
+          image-ref: "n8ntrace-postgres:test"
+          format: "table"
+          exit-code: "0"
+          severity: "HIGH,CRITICAL"
+          vuln-type: "os,library"
+          scanners: "vuln,secret"
 
+      - name: Block fixable database image findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "image"
+          image-ref: "n8ntrace-postgres:test"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "HIGH,CRITICAL"
+          vuln-type: "os,library"
+          scanners: "vuln,secret"
+
+      - name: Trivy config scan (Dockerfile / compose)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "config"
+          trivyignores: ".trivyignore.yaml"
           format: "table"
           exit-code: "1"
           severity: "HIGH,CRITICAL"

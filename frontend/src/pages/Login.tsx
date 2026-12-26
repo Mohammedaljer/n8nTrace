@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, AlertCircle } from "lucide-react";
+import { getSafeReturnTo } from "@/security/returnTo";
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof Error) {
@@ -40,13 +41,10 @@ export default function LoginPage() {
       .catch(() => setSetupRequired(null));
   }, []);
 
-  // Where to go after login — read from ?returnTo= or default to /dashboard
-  // Sanitize: must be a relative path starting with "/" and not "//" (protocol-relative)
-  const rawReturnTo = searchParams.get("returnTo") || "/dashboard";
-  const returnTo =
-    rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
-      ? rawReturnTo
-      : "/dashboard";
+  const returnTo = getSafeReturnTo(
+    searchParams.get("returnTo"),
+    window.location.origin,
+  );
 
   // Redirect if already authenticated
   useEffect(() => {
