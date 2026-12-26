@@ -18,6 +18,8 @@ import { useAuth } from "@/security/AuthContext";
 import { MetricsProvider } from "@/data/MetricsContext";
 import * as metricsApi from "@/data/metricsApi";
 
+const EMPTY_PERMISSIONS: string[] = [];
+
 export default function DashboardPage() {
   const { loadResult, isLoading, error, reload } = useData();
   const { filters } = useFilters();
@@ -45,10 +47,9 @@ export default function DashboardPage() {
   // canCustomizeDashboard is now granted to ALL authenticated users (from metrics config)
   // This allows personal UI customization without requiring admin permissions
   const canCustomize = metricsConfig?.canCustomizeDashboard ?? false;
-  
-  // Only admins can access instance-level metrics (CPU/RAM/etc.)
-  const canAdmin =
-    state.status === "authenticated" && state.permissions.includes("admin:users");
+  const permissions = state.status === "authenticated"
+    ? state.permissions
+    : EMPTY_PERMISSIONS;
 
   const {
     layout,
@@ -104,7 +105,7 @@ export default function DashboardPage() {
       const definition = WIDGET_REGISTRY.find((w) => w.id === widget.id);
       if (!definition) return false;
 
-      if (definition.requiresPermission && !state.permissions.includes(definition.requiresPermission)) {
+      if (definition.requiresPermission && !permissions.includes(definition.requiresPermission)) {
         return false;
       }
 
@@ -124,7 +125,7 @@ export default function DashboardPage() {
 
       return true;
     });
-  }, [getVisibleWidgets, metricsConfig, state.permissions]);
+  }, [getVisibleWidgets, metricsConfig, permissions]);
 
   // Widget registry map for quick lookup
   const registryMap = useMemo(
@@ -276,7 +277,7 @@ export default function DashboardPage() {
           onReset={resetToDefault}
           onClose={() => setIsCustomizing(false)}
           metricsConfig={metricsConfig}
-          permissions={state.permissions}
+          permissions={permissions}
         />
       )}
 

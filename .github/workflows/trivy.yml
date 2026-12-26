@@ -21,49 +21,63 @@ on:
   schedule:
     - cron: "30 6 * * 1"
 
+permissions:
+  contents: read
+
 jobs:
   security:
+    name: Security Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Build unified image
         run: docker build --pull --no-cache -t n8ntrace:test .
 
-      - name: Trivy image scan (OS & library & secrets)
+      - name: Report all high and critical image findings
 
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "image"
           image-ref: "n8ntrace:test"
           format: "table"
           exit-code: "0"
+          severity: "HIGH,CRITICAL"
+          vuln-type: "os,library"
+          scanners: "vuln,secret"
+
+      - name: Block fixable high and critical image findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "image"
+          image-ref: "n8ntrace:test"
+          format: "table"
+          exit-code: "1"
           ignore-unfixed: true
-          severity: "CRITICAL"
+          severity: "HIGH,CRITICAL"
           vuln-type: "os,library"
           scanners: "vuln,secret"
 
       - name: Trivy config scan (Dockerfile / compose)
 
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "config"
           format: "table"
-          exit-code: "0"
-          severity: "CRITICAL"
+          exit-code: "1"
+          severity: "HIGH,CRITICAL"
 
       - name: Frontend npm audit (omit dev)
         working-directory: frontend
-        continue-on-error: true
         run: |
           npm ci --no-audit --no-fund
-          npm audit --omit=dev
+          npm audit --omit=dev --audit-level=high
 
       - name: Backend npm audit (omit dev)
         working-directory: backend
-        continue-on-error: true
         run: |
           npm ci --no-audit --no-fund
-          npm audit --omit=dev
+          npm audit --omit=dev --audit-level=high

@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17.2-alpine
+    image: postgres:17.2-alpine@sha256:7e5df973a74872482e320dcbdeb055e178d6f42de0558b083892c50cda833c96
     container_name: n8n_trace_postgres
     restart: unless-stopped
     environment:
@@ -27,7 +27,7 @@ services:
         aliases: [postgres, n8n_trace_postgres]
 
   backend:
-    image: mohammedaljer/n8n-trace:v2.1.0
+    image: mohammedaljer/n8n-trace:v2.1.1 # x-release-please-version
     container_name: n8n_trace_app
     restart: unless-stopped
     ports:
@@ -43,6 +43,8 @@ services:
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      AUDIT_LOG_IP_MODE: ${AUDIT_LOG_IP_MODE:-raw}
+      AUDIT_LOG_IP_SALT: ${AUDIT_LOG_IP_SALT:-}
       LOG_FORMAT: json
       RETENTION_ENABLED: ${RETENTION_ENABLED:-true}
       RETENTION_DAYS: ${RETENTION_DAYS:-90}

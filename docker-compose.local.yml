@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17.2-alpine
+    image: postgres:17.2-alpine@sha256:7e5df973a74872482e320dcbdeb055e178d6f42de0558b083892c50cda833c96
     container_name: n8n_trace_postgres
     restart: unless-stopped
     ports:
@@ -31,7 +31,7 @@ services:
     ports:
       - "${HTTP_PORT:-8899}:8001"
     environment:
-      APP_ENV: ${APP_ENV:-production}
+      APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgres://n8n_trace:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/n8n_trace
       PORT: "8001"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
@@ -41,6 +41,8 @@ services:
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      AUDIT_LOG_IP_MODE: ${AUDIT_LOG_IP_MODE:-raw}
+      AUDIT_LOG_IP_SALT: ${AUDIT_LOG_IP_SALT:-}
       LOG_FORMAT: json
       METRICS_ENABLED: ${METRICS_ENABLED:-true}
       METRICS_MAX_TIME_RANGE_DAYS: ${METRICS_MAX_TIME_RANGE_DAYS:-30}

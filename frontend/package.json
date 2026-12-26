@@ -11,7 +11,7 @@
   "homepage": "https://github.com/Mohammedaljer/n8nTrace",
   "type": "module",
   "scripts": {
-    "audit": "audit-ci",
+    "audit": "audit-ci --config audit-ci.json",
     "dev": "vite",
     "start": "vite",
     "build": "vite build",
@@ -20,7 +20,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:ui": "vitest run --reporter=verbose src/test/dashboard.smoke.test.tsx"
+    "test:ui": "vitest run --reporter=verbose src/test/status-badge.test.tsx src/test/empty-state.test.tsx",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.11",

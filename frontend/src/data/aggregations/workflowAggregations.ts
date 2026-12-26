@@ -73,11 +73,11 @@ export type SortDirection = "asc" | "desc";
 /**
  * Sort workflow stats by a given key
  */
-export function sortWorkflowStats(
-  stats: readonly WorkflowStats[],
+export function sortWorkflowStats<T extends WorkflowStats>(
+  stats: readonly T[],
   sortKey: WorkflowStatsSortKey,
   direction: SortDirection
-): readonly WorkflowStats[] {
+): readonly T[] {
   const sorted = [...stats].sort((a, b) => {
     const aVal = a[sortKey];
     const bVal = b[sortKey];
@@ -111,10 +111,10 @@ export function sortWorkflowStats(
 /**
  * Filter workflow stats by search query
  */
-export function filterWorkflowStats(
-  stats: readonly WorkflowStats[],
+export function filterWorkflowStats<T extends WorkflowStats>(
+  stats: readonly T[],
   search: string
-): readonly WorkflowStats[] {
+): readonly T[] {
   if (!search.trim()) return stats;
 
   const searchLower = search.toLowerCase();

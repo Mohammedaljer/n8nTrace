@@ -5,7 +5,7 @@
 # =============================================================================
 
 # Stage 1: Build frontend
-FROM node:22.22.2-alpine AS frontend-builder
+FROM node:22.22.2-alpine@sha256:8ea2348b068a9544dae7317b4f3aafcdc032df1647bb7d768a05a5cad1a7683f AS frontend-builder
 WORKDIR /app
 
 COPY frontend/package.json frontend/package-lock.json ./
@@ -17,7 +17,7 @@ ENV VITE_API_BASE_URL=
 RUN npm run build
 
 # Stage 2: Install backend production dependencies
-FROM node:22.22.2-alpine AS backend-deps
+FROM node:22.22.2-alpine@sha256:8ea2348b068a9544dae7317b4f3aafcdc032df1647bb7d768a05a5cad1a7683f AS backend-deps
 WORKDIR /app
 
 ENV npm_config_cache=/tmp/.npm
@@ -25,7 +25,7 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && rm -rf /tmp/.npm
 
 # Stage 3: Production (distroless — no shell, minimal attack surface)
-FROM gcr.io/distroless/nodejs22-debian12:latest
+FROM gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
 WORKDIR /app
 
 # Backend dependencies + code
@@ -38,8 +38,7 @@ COPY backend/package.json ./
 # Frontend build output → served by Express as static files
 COPY --from=frontend-builder /app/dist ./public
 
-# Explicitly run as non-root (distroless :nonroot defaults to 65534,
-# but being explicit satisfies security scanners and documents intent)
+# Keep the non-root UID explicit for defense in depth and scanner clarity.
 USER 65534
 
 EXPOSE 8001

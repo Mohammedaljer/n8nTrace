@@ -51,8 +51,6 @@ export function GlobalFilterBar() {
     filters,
     setFilter,
     availableInstances,
-    hasActiveFilters,
-    activeFilterCount,
     datePreset,
     setDatePreset,
   } = useFilters();

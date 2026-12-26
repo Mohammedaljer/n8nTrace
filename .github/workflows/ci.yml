@@ -1,0 +1,310 @@
+name: Continuous Integration
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test -- --runInBand
+
+  frontend:
+    name: Frontend Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Run frontend lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run frontend type check
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+  compose:
+    name: Compose Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Validate development Compose
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export APP_ENV="development"
+          export APP_URL="http://localhost:8899"
+          export CORS_ORIGIN="http://localhost:8899"
+          export COOKIE_SECURE="false"
+          export AUDIT_LOG_IP_MODE="raw"
+          export AUDIT_LOG_IP_SALT=""
+          docker compose -f docker-compose.local.yml config --quiet
+
+      - name: Validate production Compose
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export APP_ENV="production"
+          export APP_URL="https://trace.example.com"
+          export CORS_ORIGIN="https://trace.example.com"
+          export COOKIE_SECURE="true"
+          export AUDIT_LOG_IP_MODE="hashed"
+          export AUDIT_LOG_IP_SALT="$(openssl rand -hex 32)"
+          docker compose -f docker-compose.prod.yml config --quiet
+
+  version-json:
+    name: Version & JSON Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.2
+
+      - name: Check JSON keys and package versions
+        run: node .github/scripts/check-json-integrity.mjs
+
+      - name: Test release security note parsing
+        env:
+          SECURITY_NOTES_SELF_TEST: "true"
+        run: node .github/scripts/enrich-release-notes.mjs
+
+  docker-smoke:
+    name: Docker Smoke Test
+    needs:
+      - backend
+      - frontend
+      - compose
+      - version-json
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Build local image
+        run: docker build --pull --no-cache --tag n8ntrace:ci .
+
+      - name: Run development and production smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          IMAGE="n8ntrace:ci"
+          POSTGRES_IMAGE="postgres:17.2-alpine@sha256:7e5df973a74872482e320dcbdeb055e178d6f42de0558b083892c50cda833c96"
+          RUN_SUFFIX="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
+          NETWORK="n8ntrace-ci-${RUN_SUFFIX}"
+          DB_CONTAINER="${NETWORK}-postgres"
+          APP_CONTAINER="${NETWORK}-app"
+          HOST_PORT="18001"
+
+          cleanup_stack() {
+            docker rm --force --volumes "$APP_CONTAINER" "$DB_CONTAINER" >/dev/null 2>&1 || true
+            docker network rm "$NETWORK" >/dev/null 2>&1 || true
+          }
+
+          fail_with_logs() {
+            echo "::error::$1"
+            if docker container inspect "$APP_CONTAINER" >/dev/null 2>&1; then
+              docker inspect \
+                --format 'Application state={{.State.Status}} restartCount={{.RestartCount}} user={{.Config.User}}' \
+                "$APP_CONTAINER" || true
+              docker logs "$APP_CONTAINER" 2>&1 || true
+            fi
+            if docker container inspect "$DB_CONTAINER" >/dev/null 2>&1; then
+              docker inspect \
+                --format 'Database state={{.State.Status}} restartCount={{.RestartCount}}' \
+                "$DB_CONTAINER" || true
+              docker logs "$DB_CONTAINER" 2>&1 || true
+            fi
+            exit 1
+          }
+
+          trap cleanup_stack EXIT
+          cleanup_stack
+
+          wait_for_database() {
+            local mode="$1"
+            for attempt in $(seq 1 60); do
+              if docker exec "$DB_CONTAINER" \
+                pg_isready -U n8n_trace -d n8n_trace >/dev/null 2>&1; then
+                return
+              fi
+              sleep 1
+            done
+            fail_with_logs "PostgreSQL did not become ready in ${mode} mode"
+          }
+
+          wait_for_ready() {
+            local mode="$1"
+            local response=""
+            for attempt in $(seq 1 60); do
+              if response="$(curl --fail --silent --show-error --max-time 3 \
+                "http://127.0.0.1:${HOST_PORT}/ready" 2>/dev/null)" &&
+                [[ "$response" == *'"ready":true'* ]]; then
+                return
+              fi
+              if [[ "$(docker inspect --format '{{.State.Status}}' "$APP_CONTAINER" 2>/dev/null || true)" != "running" ]]; then
+                fail_with_logs "Application container stopped during ${mode} startup"
+              fi
+              sleep 1
+            done
+            fail_with_logs "Readiness endpoint did not succeed in ${mode} mode"
+          }
+
+          run_smoke_test() {
+            local mode="$1"
+            local cookie_secure=""
+            local audit_mode=""
+            local audit_salt=""
+            local app_url=""
+            local db_password=""
+            local jwt_secret=""
+
+            cleanup_stack
+            docker network create "$NETWORK" >/dev/null
+
+            db_password="$(openssl rand -hex 32)"
+            jwt_secret="$(openssl rand -hex 32)"
+
+            if [[ "$mode" == "development" ]]; then
+              cookie_secure="false"
+              audit_mode="raw"
+              audit_salt=""
+              app_url="http://127.0.0.1:${HOST_PORT}"
+            else
+              cookie_secure="true"
+              audit_mode="hashed"
+              audit_salt="$(openssl rand -hex 32)"
+              app_url="https://trace.example.com"
+            fi
+
+            docker run \
+              --detach \
+              --name "$DB_CONTAINER" \
+              --hostname postgres \
+              --network "$NETWORK" \
+              --env POSTGRES_DB=n8n_trace \
+              --env POSTGRES_USER=n8n_trace \
+              --env POSTGRES_PASSWORD="$db_password" \
+              "$POSTGRES_IMAGE" >/dev/null
+
+            wait_for_database "$mode"
+
+            docker run \
+              --detach \
+              --name "$APP_CONTAINER" \
+              --network "$NETWORK" \
+              --publish "127.0.0.1:${HOST_PORT}:8001" \
+              --read-only \
+              --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+              --security-opt no-new-privileges:true \
+              --env APP_ENV="$mode" \
+              --env DATABASE_URL="postgres://n8n_trace:${db_password}@postgres:5432/n8n_trace" \
+              --env PORT=8001 \
+              --env JWT_SECRET="$jwt_secret" \
+              --env APP_URL="$app_url" \
+              --env CORS_ORIGIN="$app_url" \
+              --env COOKIE_SECURE="$cookie_secure" \
+              --env AUDIT_LOG_IP_MODE="$audit_mode" \
+              --env AUDIT_LOG_IP_SALT="$audit_salt" \
+              --env LOG_FORMAT=json \
+              --env RETENTION_ENABLED=false \
+              --env METRICS_ENABLED=false \
+              --env ALERTS_ENABLED=false \
+              "$IMAGE" >/dev/null
+
+            wait_for_ready "$mode"
+
+            local health_response=""
+            if ! health_response="$(curl --fail --silent --show-error --max-time 5 \
+              "http://127.0.0.1:${HOST_PORT}/health")"; then
+              fail_with_logs "Health endpoint failed in ${mode} mode"
+            fi
+            if [[ "$health_response" != *'"ok":true'* || "$health_response" != *'"db":"connected"'* ]]; then
+              fail_with_logs "Health endpoint returned an invalid payload in ${mode} mode"
+            fi
+
+            sleep 2
+            local app_status
+            local restart_count
+            local app_user
+            app_status="$(docker inspect --format '{{.State.Status}}' "$APP_CONTAINER")"
+            restart_count="$(docker inspect --format '{{.RestartCount}}' "$APP_CONTAINER")"
+            app_user="$(docker inspect --format '{{.Config.User}}' "$APP_CONTAINER")"
+            if [[ "$app_status" != "running" || "$restart_count" != "0" ]]; then
+              fail_with_logs "Application container is unstable in ${mode} mode"
+            fi
+            if [[ "$app_user" != "65534" ]]; then
+              fail_with_logs "Application container is not running as UID 65534 in ${mode} mode"
+            fi
+
+            echo "Smoke test passed in ${mode} mode."
+            cleanup_stack
+          }
+
+          run_smoke_test "development"
+          run_smoke_test "production"
+          echo "Docker smoke tests completed successfully."
