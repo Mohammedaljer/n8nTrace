@@ -1,4 +1,4 @@
-import { useMemo, createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { WidgetDefinition, WidgetSize } from "./widgetRegistry";
 import type { DashboardKpiData, NodePerformance } from "@/data/aggregations/kpiAggregations";
 import type { Execution, Workflow } from "@/types/execution";
@@ -159,7 +159,7 @@ function InstanceMetricsChartsWidget(_props: { size: WidgetSize }) {
 
 function MetricsExplorerWidget(_props: { size: WidgetSize }) {
   const { selectedInstanceId } = useMetrics();
-  return <MetricsExplorer instanceId={selectedInstanceId} />;
+  return <MetricsExplorer instanceId={selectedInstanceId ?? undefined} />;
 }
 
 // Widget Registry - includes both analytics and metrics widgets

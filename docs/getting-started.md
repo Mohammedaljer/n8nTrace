@@ -24,7 +24,11 @@ Get n8n-trace running locally in minutes.
 ```bash
 # Clone repository
 git clone https://github.com/Mohammedaljer/n8nTrace.git
-cd n8n-trace
+cd n8nTrace
+
+# Generate local-only values for this shell session
+export POSTGRES_PASSWORD="$(openssl rand -base64 24)"
+export JWT_SECRET="$(openssl rand -base64 32)"
 
 # Start all services (dev mode)
 docker compose -f docker-compose.local.yml up -d --build

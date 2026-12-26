@@ -37,7 +37,6 @@ import {
 } from "@/components/charts/chartDefaults";
 import { useMetrics } from "@/data/MetricsContext";
 import { formatBytes, formatCpuRate, formatLatency } from "@/lib/metricsFormat";
-import type { MetricsTimeseriesDatapoint } from "@/data/metricsApi";
 
 type ChartType = "memory" | "cpu" | "eventloop" | "fds";
 

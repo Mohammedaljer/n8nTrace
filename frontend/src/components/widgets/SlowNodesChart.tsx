@@ -177,7 +177,7 @@ export function SlowNodesChart({
                 content={
                   <ChartTooltipContent
                     hideLabel
-                    formatter={(value, _name, item) => {
+                    formatter={(_value, _name, item) => {
                       const dataPoint = item.payload as ChartDataPoint;
                       return (
                         <div className="space-y-1.5">

@@ -26,7 +26,6 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import {
-  DEFAULT_CHART_HEIGHT,
   DEFAULT_CHART_MARGIN,
   DEFAULT_AXIS_PROPS,
   DEFAULT_GRID_PROPS,

@@ -71,8 +71,8 @@ Then open a Pull Request at https://github.com/Mohammedaljer/n8nTrace/compare.
 ### Option A — Docker (Recommended)
 
 ```bash
-cp .env.example .env
-# Edit .env — set POSTGRES_PASSWORD, JWT_SECRET, APP_ENV=development
+export POSTGRES_PASSWORD="$(openssl rand -base64 24)"
+export JWT_SECRET="$(openssl rand -base64 32)"
 docker compose -f docker-compose.local.yml up -d
 ```
 
@@ -262,6 +262,9 @@ npm run test:watch
 
 # Specific test with verbose output
 npm run test:ui
+
+# Type check application and Vite configuration
+npm run typecheck
 ```
 
 - **Vitest** with `jsdom` environment and `@testing-library/react`.
@@ -308,6 +311,7 @@ Before submitting, confirm:
 - [ ] `npm run lint` passes in `frontend/` (no ESLint errors)
 - [ ] Backend tests pass (`cd backend && npm test`)
 - [ ] Frontend tests pass (`cd frontend && npm test`)
+- [ ] JSON integrity and package versions pass (`node .github/scripts/check-json-integrity.mjs`)
 - [ ] New features include tests where applicable
 - [ ] New/changed env vars are documented in `.env.example`
 - [ ] Migrations include a `down` function

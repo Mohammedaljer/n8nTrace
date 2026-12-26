@@ -1,0 +1,145 @@
+name: Dependabot Auto-merge
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  enable-auto-merge:
+    name: Enable Safe Dependabot Auto-merge
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Fetch Dependabot metadata
+        id: dependabot-metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ github.token }}
+
+      - name: Evaluate auto-merge policy
+        id: policy
+        env:
+          UPDATED_DEPENDENCIES_JSON: ${{ steps.dependabot-metadata.outputs.updated-dependencies-json }}
+          TARGET_BRANCH: ${{ steps.dependabot-metadata.outputs.target-branch }}
+          PACKAGE_ECOSYSTEM: ${{ steps.dependabot-metadata.outputs.package-ecosystem }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const allowedEcosystems = new Set([
+            "npm",
+            "npm_and_yarn",
+            "docker",
+            "docker-compose",
+            "docker_compose",
+          ]);
+          const allowedUpdateTypes = new Set([
+            "version-update:semver-patch",
+            "version-update:semver-minor",
+          ]);
+          const allowedDependencyTypes = new Set([
+            "direct:production",
+            "direct:development",
+            "indirect",
+          ]);
+
+          function reject(reason) {
+            console.log(`Auto-merge rejected: ${reason}`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "eligible=false\n");
+            process.exit(0);
+          }
+
+          let dependencies;
+          try {
+            dependencies = JSON.parse(process.env.UPDATED_DEPENDENCIES_JSON || "[]");
+          } catch {
+            reject("Dependabot metadata is not valid JSON");
+          }
+
+          if (!Array.isArray(dependencies) || dependencies.length === 0) {
+            reject("no updated dependency metadata was returned");
+          }
+          if (!allowedEcosystems.has(process.env.PACKAGE_ECOSYSTEM || "")) {
+            reject(`package ecosystem ${process.env.PACKAGE_ECOSYSTEM || "unknown"} is not eligible`);
+          }
+          if (process.env.TARGET_BRANCH !== "main") {
+            reject(`target branch ${process.env.TARGET_BRANCH || "unknown"} is not eligible`);
+          }
+
+          for (const dependency of dependencies) {
+            if (!dependency || typeof dependency !== "object") {
+              reject("dependency metadata contains an invalid entry");
+            }
+
+            const ecosystem = dependency.packageEcosystem || "";
+            const dependencyName = dependency.dependencyName || "";
+            const dependencyType = dependency.dependencyType || "";
+            const updateType = dependency.updateType || "";
+            const targetBranch = dependency.targetBranch || "";
+            const newVersion = dependency.newVersion || "";
+            const previousVersion = dependency.prevVersion || "";
+
+            if (ecosystem !== process.env.PACKAGE_ECOSYSTEM) {
+              reject(`dependency ${dependencyName || "unknown"} changes the package ecosystem`);
+            }
+            if (!allowedEcosystems.has(ecosystem)) {
+              reject(`dependency ${dependencyName || "unknown"} has ecosystem ${ecosystem || "unknown"}`);
+            }
+            if (targetBranch !== "main") {
+              reject(`dependency ${dependencyName || "unknown"} targets ${targetBranch || "unknown"}`);
+            }
+            if (!allowedDependencyTypes.has(dependencyType)) {
+              reject(`dependency ${dependencyName || "unknown"} has unsupported dependency type ${dependencyType || "unknown"}`);
+            }
+            if (dependency.maintainerChanges) {
+              reject(`dependency ${dependencyName || "unknown"} reports maintainer changes`);
+            }
+
+            if (allowedUpdateTypes.has(updateType)) {
+              continue;
+            }
+
+            const dockerEcosystem =
+              ecosystem === "docker" ||
+              ecosystem === "docker-compose" ||
+              ecosystem === "docker_compose";
+            const distrolessDigestUpdate =
+              dockerEcosystem &&
+              dependencyName === "distroless/nodejs22-debian12" &&
+              dependencyType === "direct:production" &&
+              updateType === "" &&
+              newVersion === "nonroot" &&
+              (previousVersion === "" || /^[0-9a-f]{7,64}$/i.test(previousVersion.replaceAll("`", "")));
+
+            if (!distrolessDigestUpdate) {
+              reject(`dependency ${dependencyName || "unknown"} has update type ${updateType || "unknown"}`);
+            }
+          }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "eligible=true\n");
+          console.log(`Auto-merge policy accepted ${dependencies.length} updated dependencies.`);
+          NODE
+
+      - name: Enable auto-merge
+        if: steps.policy.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
