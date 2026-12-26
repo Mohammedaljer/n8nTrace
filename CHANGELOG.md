@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2.1](https://github.com/Mohammedaljer/n8nTrace/compare/v2.2.0...v2.2.1) (2026-12-26)
+
+
+### Bug Fixes and Dependency Updates
+
+* align Release Please component matching ([#47](https://github.com/Mohammedaljer/n8nTrace/issues/47)) ([4da8965](https://github.com/Mohammedaljer/n8nTrace/commit/4da896550e921e6d386414c6b8f63b714a63c155))
+* **security:** resolve fixable CVEs across dependencies and base images ([#49](https://github.com/Mohammedaljer/n8nTrace/issues/49)) ([43f4777](https://github.com/Mohammedaljer/n8nTrace/commit/43f47773656f58b5e30f0163fed6aa4ce8d8d07f))
+
 ## [2.2.0](https://github.com/Mohammedaljer/n8nTrace/compare/v2.1.1...v2.2.0) (2026-12-26)
 
 
