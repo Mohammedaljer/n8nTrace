@@ -10,7 +10,6 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "n8n-trace",
       "changelog-sections": [
         {
           "type": "feat",

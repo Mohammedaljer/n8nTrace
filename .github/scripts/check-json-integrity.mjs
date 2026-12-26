@@ -380,6 +380,8 @@ async function main() {
   const backendLock = parsedFiles.get("backend/package-lock.json");
   const frontendLock = parsedFiles.get("frontend/package-lock.json");
   const releaseManifest = parsedFiles.get(".release-please-manifest.json");
+  const releaseConfig = parsedFiles.get("release-please-config.json");
+  const rootReleaseConfig = releaseConfig?.packages?.["."];
   const expectedVersion = expectedVersionArgument ?? backendPackage?.version;
   const versionFileValue = await readVersionFile(errors);
   const versionEntries = [
@@ -411,6 +413,21 @@ async function main() {
       }
     }
     await validateImageReferences(expectedVersion, errors);
+  }
+
+  if (!releaseConfig) {
+    errors.push("release-please-config.json could not be parsed");
+  } else if (releaseConfig["make-latest"] !== true) {
+    errors.push('release-please-config.json must set "make-latest": true');
+  }
+
+  if (
+    releaseConfig?.["separate-pull-requests"] === false &&
+    (rootReleaseConfig?.["package-name"] || rootReleaseConfig?.component)
+  ) {
+    errors.push(
+      'release-please-config.json must not set a root package name or component when "separate-pull-requests" is false',
+    );
   }
 
   if (errors.length > 0) {
