@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2.0](https://github.com/Mohammedaljer/n8nTrace/compare/v2.1.1...v2.2.0) (2026-12-26)
+
+
+### Features
+
+* **ci:** add automated dependency and release workflows ([3988825](https://github.com/Mohammedaljer/n8nTrace/commit/398882509ceb036f316f39e73fee39cba05fb48d))
+* **ci:** add automated dependency and release workflows ([b485f60](https://github.com/Mohammedaljer/n8nTrace/commit/b485f60b2f018ed894c6bf6a5cadbb5722960025))
+
+
+### Bug Fixes and Dependency Updates
+
+* **deps:** bump the npm_and_yarn group across 1 directory with 17 updates ([#45](https://github.com/Mohammedaljer/n8nTrace/issues/45)) ([d8534fe](https://github.com/Mohammedaljer/n8nTrace/commit/d8534feee33844aad6f46368d2aad4ff79b3e7cc))
+
 ## [2.1.1] - 2026-07-17
 
 ### Changed

@@ -212,10 +212,10 @@ See [Architecture → Proxy Trust Model](./architecture.md#proxy-trust-model) fo
 
 | Tag | Use Case |
 |-----|----------|
-| `v2.1.1` | **Production** — current stable release (single container) | <!-- x-release-please-version -->
+| `v2.2.0` | **Production** — current stable release (single container) | <!-- x-release-please-version -->
 | `latest` | Latest published Docker Hub image; pin a version for reproducible deployments |
 
-> **Upgrading from v1.x**: v2.0.0 merged the frontend and backend into a single image. Use the current `v2.1.1` release for new deployments. See the [root README](../README.md#docker-hub) for the Docker Hub transition. <!-- x-release-please-version -->
+> **Upgrading from v1.x**: v2.2.0 merged the frontend and backend into a single image. Use the current `v2.1.1` release for new deployments. See the [root README](../README.md#docker-hub) for the Docker Hub transition. <!-- x-release-please-version -->
 
 ---
 

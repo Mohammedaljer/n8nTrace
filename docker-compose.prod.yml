@@ -27,7 +27,7 @@ services:
         aliases: [postgres, n8n_trace_postgres]
 
   backend:
-    image: mohammedaljer/n8n-trace:v2.1.1 # x-release-please-version
+    image: mohammedaljer/n8n-trace:v2.2.0 # x-release-please-version
     container_name: n8n_trace_app
     restart: unless-stopped
     ports:
