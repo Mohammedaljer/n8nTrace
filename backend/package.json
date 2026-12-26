@@ -39,14 +39,14 @@
     "morgan": "^1.12.1",
     "node-cron": "^4.2.1",
     "node-pg-migrate": "^9.0.1",
-    "pg": "^8.18.0"
+    "pg": "^8.23.1"
   },
   "description": "",
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^25.3.0",
-    "@types/pg": "^8.16.0",
+    "@types/pg": "^8.23.1",
     "audit-ci": "^7.1.0",
     "jest": "30.5.2",
     "nodemon": "3.1.11",
