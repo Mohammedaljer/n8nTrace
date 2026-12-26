@@ -302,25 +302,33 @@ async function readVersionFile(errors) {
 
 async function validateImageReferences(expectedVersion, errors) {
   const imageReference = `mohammedaljer/n8n-trace:v${expectedVersion}`;
-  const referenceFiles = [
-    "docker-compose.prod.yml",
-    "README.md",
-    "docs/deployment.md",
-  ];
+  const referenceFiles = new Map([
+    ["docker-compose.prod.yml", imageReference],
+    ["README.md", imageReference],
+    ["docs/deployment.md", `v${expectedVersion}`],
+  ]);
 
-  for (const filePath of referenceFiles) {
+  for (const [filePath, expectedReference] of referenceFiles) {
     try {
       const content = await readFile(
         resolve(REPOSITORY_ROOT, filePath),
         "utf8",
       );
-      if (
-        !content.includes(
-          filePath === "docs/deployment.md"
-            ? `v${expectedVersion}`
-            : imageReference,
-        )
-      ) {
+      const markedLines = content
+        .split(/\r?\n/)
+        .filter((line) => line.includes("x-release-please-version"));
+      if (markedLines.length === 0) {
+        errors.push(
+          `${filePath} has no x-release-please-version reference for ${expectedVersion}`,
+        );
+        continue;
+      }
+      if (markedLines.some((line) => !line.includes(expectedReference))) {
+        errors.push(
+          `${filePath} has a release marker that does not reference ${expectedReference}`,
+        );
+      }
+      if (!content.includes(expectedReference)) {
         errors.push(
           `${filePath} does not reference release version ${expectedVersion}`,
         );
