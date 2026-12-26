@@ -3,6 +3,7 @@
   "bootstrap-sha": "f85da19a0b9b19850d5ef56e787f7b9452241ea9",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
+  "make-latest": true,
   "separate-pull-requests": false,
   "always-update": true,
   "pull-request-header": "This Release Please pull request is the manual release gate. Do not enable auto-merge.",
